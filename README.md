@@ -44,7 +44,7 @@
   - ฐานข้อมูล: Firebase Realtime Database (region asia-southeast1)
   - อุปกรณ์: ESP32 (Arduino) กับเซนเซอร์ CT และ PT100
   - Data Mining: Python 3 (pandas, firebase-admin)
-- บริการภายนอกที่ระบบใช้: Firebase Authentication (เข้าสู่ระบบด้วยอีเมล/รหัสผ่าน และอีเมลรีเซ็ตรหัสผ่าน), Firebase Realtime Database, Firebase Hosting · ใช้แผนฟรี (Spark)
+- บริการภายนอกที่ระบบใช้: Firebase Authentication (เข้าสู่ระบบด้วยอีเมล/รหัสผ่าน และอีเมลรีเซ็ตรหัสผ่าน), Firebase Realtime Database, Firebase Hosting 
 - สิ่งที่ต้องติดตั้งก่อน: Node.js LTS, Firebase CLI (`npm install -g firebase-tools`), Python 3.12 (สำหรับ Data Mining)
 
 ติดตั้งและรันเว็บแอปบนเครื่องตัวเอง
