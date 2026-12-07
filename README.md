@@ -72,12 +72,12 @@ firebase deploy --only database    # เฉพาะ Security Rules
 
 | เอกสาร | ไฟล์ใน repo | ฉบับหรือสถานะ |
 |---|---|---|
-| แบบเสนอโครงงาน | [docs/srs/proposal.pdf](docs/srs/proposal.pdf) |  |
-| SRS และ RTM | [docs/srs/](docs/srs/) |  |
-| เอกสารออกแบบ | [docs/design/](docs/design/) |  |
-| V&V Profile | [docs/vv/00-vv-profile.md](docs/vv/00-vv-profile.md) |  |
-| V&V Strategy | [docs/vv/02-vv-strategy.md](docs/vv/02-vv-strategy.md) |  |
-| จุดตรวจ CP1–CP5 | [docs/vv/](docs/vv/) |  |
+| แบบเสนอโครงงาน | [docs/srs/proposal.pdf](docs/srs/proposal.pdf) | ล่าสุด |
+| SRS และ RTM | [docs/srs/](docs/srs/) | ล่าสุด |
+| เอกสารออกแบบ | [docs/design/](docs/design/) | - |
+| V&V Profile | [docs/vv/00-vv-profile.md](docs/vv/00-vv-profile.md) | ล่าสุด |
+| V&V Strategy | [docs/vv/02-vv-strategy.md](docs/vv/02-vv-strategy.md) | ล่าสุด |
+| จุดตรวจ CP1–CP5 | [docs/vv/](docs/vv/) | - |
 
 <!--
   ช่องฉบับหรือสถานะ เช่น 1.0 (tag srs-v1.0) · ร่าง · ยังไม่ถึงกำหนด
@@ -86,8 +86,8 @@ firebase deploy --only database    # เฉพาะ Security Rules
 
 ## 5. การทำงานร่วมกันและการแจ้งข้อบกพร่อง
 
-- branch หลัก:
-- วิธีรวมโค้ด (เช่น ทำใน branch แยก เปิด pull request ให้เพื่อนรีวิวก่อน merge):
-- CI ที่รันทุก pull request (ถ้ายังไม่มี เขียนว่ายังไม่มี):
+- branch หลัก: master
+- วิธีรวมโค้ด (เช่น ทำใน branch แยก เปิด pull request ให้เพื่อนรีวิวก่อน merge): ฝั่ง Dev จัดการเรื่องโค้ดโดยตรง
+- CI ที่รันทุก pull request (ถ้ายังไม่มี เขียนว่ายังไม่มี): ไม่มี
 - แจ้งข้อบกพร่อง: เปิด issue ติดป้าย `type:defect` กับป้ายความรุนแรงหนึ่งป้าย `severity:critical`, `severity:major` หรือ `severity:minor`
 - รุ่นของเอกสาร: ใช้ git tag เช่น `srs-v1.0`, `srs-v1.1`
