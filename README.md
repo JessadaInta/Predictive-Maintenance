@@ -31,33 +31,41 @@
 | สมาชิก | GitHub | บทบาทในโครงงาน | ฟีเจอร์หรือโมดูลที่รับผิดชอบ | งาน V&V ที่รับผิดชอบ |
 |---|---|---|---|---|
 | เจษฎา อินตา | 	JessadaInta | หัวหน้าโครงงาน | IOT ,Datamning, เอกสาร |  |
-| นัฐพงศ์ รอดอินทร์ | NattapongRodin | สมาชิก | IOT ,Datamning, เอกสาร |  |
+| นัฐพงศ์ รอดอินทร์ | NattapongRodin | สมาชิก | Web App ,Datamning, เอกสาร |  |
 
 - อาจารย์ที่ปรึกษาโครงงาน: ผู้ช่วยศาสตราจารย์ ดร.รุจิพันธ์ โกษารัตน์
 - อาจารย์ที่ปรึกษาร่วม : ผู้ช่วยศาสตราจารย์ ดร.อนันต์ วงษ์จันทร์
 
 ## 3. เทคโนโลยีและการรันระบบ
 
-- ภาษา เฟรมเวิร์ก และฐานข้อมูล: Node.js Firebase
-- บริการภายนอกที่ระบบใช้ (เช่น อีเมล การเข้าสู่ระบบ แผนที่): gmail
-- สิ่งที่ต้องติดตั้งก่อน (เช่น Node.js 22, Docker): 
+- ภาษา เฟรมเวิร์ก และฐานข้อมูล:
+  - เว็บแอป: HTML, CSS, JavaScript (ES Modules) ไม่ใช้เฟรมเวิร์ก + Firebase JS SDK 12
+  - ฐานข้อมูล: Firebase Realtime Database (region asia-southeast1)
+  - อุปกรณ์: ESP32 (Arduino) กับเซนเซอร์ CT และ PT100
+  - Data Mining: Python 3 (pandas, firebase-admin)
+- บริการภายนอกที่ระบบใช้: Firebase Authentication (เข้าสู่ระบบด้วยอีเมล/รหัสผ่าน และอีเมลรีเซ็ตรหัสผ่าน), Firebase Realtime Database, Firebase Hosting · ใช้แผนฟรี (Spark)
+- สิ่งที่ต้องติดตั้งก่อน: Node.js LTS, Firebase CLI (`npm install -g firebase-tools`), Python 3.12 (สำหรับ Data Mining)
 
-ติดตั้งและรันบนเครื่องตัวเอง
-
-```bash
-# ใส่คำสั่งจริงตามลำดับ เช่น
-# cp .env.example .env
-# npm install
-# npm run dev
-```
-
-รันชุดทดสอบ (ถ้ายังไม่มี เขียนว่ายังไม่มี)
+ติดตั้งและรันเว็บแอปบนเครื่องตัวเอง
 
 ```bash
-# เช่น npm test
+cd pdm-web
+firebase login
+firebase emulators:start --only hosting
+# เปิด http://localhost:5000
+# ตัวจำลองข้อมูลจาก ESP32: http://localhost:5000/simulator.html
 ```
 
-<!-- ค่าลับ เช่น รหัสผ่าน token API key เก็บใน .env ที่ไม่ commit และบอกเฉพาะชื่อตัวแปรใน .env.example -->
+Deploy
+
+```bash
+firebase deploy                    # หน้าเว็บ + Security Rules
+firebase deploy --only database    # เฉพาะ Security Rules
+```
+
+รันชุดทดสอบ: ยังไม่มีชุดทดสอบอัตโนมัติ ทดสอบด้วยมือผ่านตัวจำลองข้อมูล (simulator.html)
+
+<!-- ไม่ commit: init.json (มีอีเมลผู้ใช้), service account key ของ Firebase, รหัส Wi-Fi และรหัสผ่านบัญชีอุปกรณ์ในโค้ด ESP32 -->
 
 ## 4. เอกสารของโครงงาน
 
