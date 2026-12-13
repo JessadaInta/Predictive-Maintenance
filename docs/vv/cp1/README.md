@@ -16,8 +16,7 @@
 | SRS ฉบับแก้ | `docs/srs/SRS-T03.docx` และ `.pdf` ฉบับ 1.1 · tag `srs-v1.1` |
 
 - issue ที่ทีมผู้ตรวจเปิดให้ (ลิงก์): https://github.com/JessadaInta/Predictive-Maintenance/issues/1
-- issue ที่ทีมเราเปิดให้ทีมที่เราตรวจ (ลิงก์): [https://github.com/Oracle-ama10/Visual-search-pc-parts](https://github.com/Oracle-ama10/Visual-search-pc-parts/issues?q=is%3Aissue+state%3Aopen)
-
+- issue ที่ทีมเราเปิดให้ทีมที่เราตรวจ (ลิงก์): https://github.com/Oracle-ama10/Visual-search-pc-parts/issues/20
 ## 2. ผู้รับผิดชอบรายส่วน
 
 <!-- ใช้ชื่อเดียวกับตารางทีมใน README.md หลักของ repo เพิ่มแถวได้ -->
