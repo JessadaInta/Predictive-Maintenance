@@ -86,8 +86,11 @@ firebase deploy --only database    # เฉพาะ Security Rules
 
 ## 5. การทำงานร่วมกันและการแจ้งข้อบกพร่อง
 
-- branch หลัก: master
-- วิธีรวมโค้ด (เช่น ทำใน branch แยก เปิด pull request ให้เพื่อนรีวิวก่อน merge): ฝั่ง Dev จัดการเรื่องโค้ดโดยตรง
-- CI ที่รันทุก pull request (ถ้ายังไม่มี เขียนว่ายังไม่มี): ไม่มี
+- branch หลัก: `main`
+- วิธีรวมโค้ด:
+  - ห้าม push ตรงเข้า `main` ให้สร้าง branch ใหม่ (เช่น `feature/alerts-page`) แล้วเปิด Pull Request
+  - PR ต้องผ่าน Lint (GitHub Actions) และมีเพื่อนรีวิว Approve อย่างน้อย 1 คนก่อน merge
+  - คนเปิด PR ไม่ merge PR ของตัวเองจนกว่าจะได้ Approve
+- CI ที่รันทุก pull request: ESLint ผ่าน GitHub Actions ([.github/workflows/lint.yml](.github/workflows/lint.yml)) รันในเครื่องด้วย `npm install` แล้ว `npm run lint`
 - แจ้งข้อบกพร่อง: เปิด issue ติดป้าย `type:defect` กับป้ายความรุนแรงหนึ่งป้าย `severity:critical`, `severity:major` หรือ `severity:minor`
 - รุ่นของเอกสาร: ใช้ git tag เช่น `srs-v1.0`, `srs-v1.1`
