@@ -1,9 +1,9 @@
 {
   "users": {
-    "2G5FCFQabpgEVFI59cPFpqUcjwB2": { "username": "nnicenicekung@gmail.com", "name": "Admin", "role": "admin" },
-    "wNxiIIXr7aaKC4jsXvgU63Ly2R63": { "username": "frontendpdm@gmail.com", "name": "Frontend (ทดสอบ)", "role": "owner" },
-    "fTuJWA5kzLPWB2Hq6HR0XEhnHSi2": { "username": "ererngigg@gmail.com", "role": "device", "deviceId": "esp32-01" },
-    "PKKo7X6zknTzgAsL2bm2qiLqjsD3": { "username": "sim@pdm.local", "role": "device", "deviceId": "sim-01" }
+    "<ADMIN_UID>":  { "username": "admin@example.com", "name": "Admin", "role": "admin" },
+    "<OWNER_UID>":  { "username": "owner@example.com", "name": "Owner", "role": "owner" },
+    "<DEVICE_UID>": { "username": "device@example.com", "role": "device", "deviceId": "esp32-01" },
+    "<SIM_UID>":    { "username": "sim@pdm.local", "role": "device", "deviceId": "sim-01" }
   },
   "devices": {
     "esp32-01": { "name": "ESP32-01", "location": "ปั๊มลม #1", "sensors": "CT, PT100", "lastSeen": 0 },
