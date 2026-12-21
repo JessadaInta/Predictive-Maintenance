@@ -1,0 +1,22 @@
+{
+  "users": {
+    "2G5FCFQabpgEVFI59cPFpqUcjwB2": { "username": "nnicenicekung@gmail.com", "name": "Admin", "role": "admin" },
+    "wNxiIIXr7aaKC4jsXvgU63Ly2R63": { "username": "frontendpdm@gmail.com", "name": "Frontend (ทดสอบ)", "role": "owner" },
+    "fTuJWA5kzLPWB2Hq6HR0XEhnHSi2": { "username": "ererngigg@gmail.com", "role": "device", "deviceId": "esp32-01" },
+    "PKKo7X6zknTzgAsL2bm2qiLqjsD3": { "username": "sim@pdm.local", "role": "device", "deviceId": "sim-01" }
+  },
+  "devices": {
+    "esp32-01": { "name": "ESP32-01", "location": "ปั๊มลม #1", "sensors": "CT, PT100", "lastSeen": 0 },
+    "sim-01":   { "name": "SIM-01", "location": "อุปกรณ์จำลอง (ทดสอบ)", "sensors": "จำลอง", "lastSeen": 0 }
+  },
+  "baselines": {
+    "esp32-01": {
+      "current": { "mean": 11.2, "sd": 0.73, "k": 3 },
+      "temp":    { "mean": 62.0, "sd": 2.67, "k": 3 }
+    },
+    "sim-01": {
+      "current": { "mean": 11.2, "sd": 0.73, "k": 3 },
+      "temp":    { "mean": 62.0, "sd": 2.67, "k": 3 }
+    }
+  }
+}

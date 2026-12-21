@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><title>ทดสอบ Firebase</title></head>
+<body style="font-family:sans-serif;padding:24px">
+  <h2>ทดสอบการเชื่อมต่อ Firebase</h2>
+  <input id="u" value="frontendpdm@gmail.com" size="30">
+  <input id="p" type="password" placeholder="รหัสผ่าน">
+  <button id="go">ทดสอบ</button>
+  <pre id="out"></pre>
+
+  <script type="module">
+    import { auth, db, EMAIL_DOMAIN } from "./js/firebase.js";
+    import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    import { ref, get } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
+
+    const $ = id => document.getElementById(id);
+    const toEmail = u => u.includes("@") ? u : u + EMAIL_DOMAIN;
+
+    $("go").onclick = async () => {
+      $("out").textContent = "กำลังทดสอบ...";
+      try {
+        const cred = await signInWithEmailAndPassword(auth, toEmail($("u").value.trim()), $("p").value);
+        const me = await get(ref(db, "users/" + cred.user.uid));
+        const devices = await get(ref(db, "devices"));
+        const baselines = await get(ref(db, "baselines"));
+        $("out").textContent = "✅ เชื่อมต่อสำเร็จ\n" + JSON.stringify({
+          uid: cred.user.uid, me: me.val(), devices: devices.val(), baselines: baselines.val()
+        }, null, 2);
+      } catch (e) {
+        $("out").textContent = "❌ " + e.code + "\n" + e.message;
+      }
+    };
+  </script>
+</body>
+</html>

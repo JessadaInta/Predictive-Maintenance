@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PdM Air Compressor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- แสดงระหว่างรอ Firebase ตรวจสถานะการเข้าสู่ระบบ -->
+<div id="boot" class="boot"><span class="boot-dot"></span>กำลังเชื่อมต่อระบบ</div>
+
+<!-- LOGIN -->
+<section id="login" class="login hide">
+  <div class="login-art">
+    <svg class="art-bg" viewBox="0 0 600 400" aria-hidden="true">
+      <!-- ถังลม -->
+      <rect x="50" y="215" width="500" height="120" rx="60"/>
+      <line x1="150" y1="217" x2="150" y2="333"/><line x1="450" y1="217" x2="450" y2="333"/>
+      <path d="M95 300 h410" stroke-dasharray="3 7"/>
+      <!-- ขาตั้งและล้อ -->
+      <path d="M120 330 l-12 34 M480 330 l12 34"/>
+      <circle cx="108" cy="370" r="18"/><circle cx="108" cy="370" r="6"/>
+      <circle cx="492" cy="370" r="18"/><circle cx="492" cy="370" r="6"/>
+      <path d="M285 335 v22 h30 v-22"/>
+      <!-- ฐานแท่นเครื่อง -->
+      <rect x="95" y="196" width="380" height="19" rx="4"/>
+      <!-- มอเตอร์ -->
+      <rect x="110" y="104" width="130" height="92" rx="14"/>
+      <path d="M128 116 v68 M146 116 v68 M164 116 v68 M182 116 v68 M200 116 v68 M218 116 v68"/>
+      <rect x="98" y="128" width="12" height="44" rx="3"/>
+      <rect x="140" y="88" width="56" height="16" rx="3"/>
+      <!-- ฝาครอบสายพาน + มู่เล่ -->
+      <path d="M232 118 a28 28 0 0 1 28 -28 h56 a62 62 0 0 1 0 124 h-56 a28 28 0 0 1 -28 -28 z"/>
+      <circle cx="316" cy="152" r="48"/><circle cx="316" cy="152" r="10"/>
+      <path d="M316 104 v38 M316 162 v38 M268 152 h38 M326 152 h38"/>
+      <!-- หัวลูกสูบ (ครีบระบายความร้อน) -->
+      <rect x="380" y="92" width="92" height="104" rx="8"/>
+      <path d="M372 108 h108 M372 122 h108 M372 136 h108 M372 150 h108 M372 164 h108"/>
+      <rect x="392" y="62" width="68" height="30" rx="6"/>
+      <circle cx="426" cy="44" r="16"/><circle cx="426" cy="44" r="7"/>
+      <!-- ท่อลงถัง + เกจแรงดัน -->
+      <path d="M472 180 h40 q14 0 14 14 v21"/>
+      <path d="M512 180 v-44"/>
+      <circle cx="512" cy="112" r="24"/><circle cx="512" cy="112" r="3"/>
+      <path d="M512 112 l12 -14"/>
+      <!-- วาล์วระบายน้ำใต้ถัง -->
+      <path d="M200 335 v10 h-10 h20"/>
+    </svg>
+    <div class="login-brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span>PdM Air Compressor</span>
+    </div>
+    <div class="scope" aria-hidden="true">
+      <svg class="scope-line wave" viewBox="0 0 1200 120" preserveAspectRatio="none"><polyline points="0,60.0 10,63.3 20,66.5 30,69.4 40,71.9 50,73.9 60,75.2 70,75.9 80,75.9 90,75.2 100,73.9 110,71.9 120,69.4 130,66.5 140,63.3 150,60.0 160,56.7 170,53.5 180,50.6 190,48.1 200,46.1 210,44.8 220,44.1 230,44.1 240,44.8 250,46.1 260,48.1 270,50.6 280,53.5 290,56.7 300,60.0 310,63.3 320,66.5 330,69.4 340,71.9 350,73.9 360,75.2 370,75.9 380,75.9 390,75.2 400,73.9 410,71.9 420,69.4 430,66.5 440,63.3 450,60.0 460,56.7 470,53.5 480,50.6 490,48.1 500,46.1 510,44.8 520,44.1 530,44.1 540,44.8 550,46.1 560,48.1 570,50.6 580,53.5 590,56.7 600,60.0 610,63.3 620,66.5 630,69.4 640,71.9 650,73.9 660,75.2 670,75.9 680,75.9 690,75.2 700,73.9 710,71.9 720,69.4 730,66.5 740,63.3 750,60.0 760,56.7 770,53.5 780,50.6 790,48.1 800,46.1 810,44.8 820,44.1 830,44.1 840,44.8 850,46.1 860,48.1 870,50.6 880,53.5 890,56.7 900,60.0 910,63.3 920,66.5 930,69.4 940,71.9 950,73.9 960,75.2 970,75.9 980,75.9 990,75.2 1000,73.9 1010,71.9 1020,69.4 1030,66.5 1040,63.3 1050,60.0 1060,56.7 1070,53.5 1080,50.6 1090,48.1 1100,46.1 1110,44.8 1120,44.1 1130,44.1 1140,44.8 1150,46.1 1160,48.1 1170,50.6 1180,53.5 1190,56.7 1200,60.0"/></svg>
+      <svg class="scope-line spike" viewBox="0 0 1200 120" preserveAspectRatio="none"><polyline points="0,70 70,70 95,70 110,30 128,104 146,46 162,70 240,70 268,70 286,18 308,110 328,52 344,70 420,70 460,70 478,36 498,96 512,70 600,70 670,70 695,70 710,30 728,104 746,46 762,70 840,70 868,70 886,18 908,110 928,52 944,70 1020,70 1060,70 1078,36 1098,96 1112,70 1200,70"/></svg>
+    </div>
+  </div>
+
+  <div class="login-form">
+    <form id="loginForm" novalidate>
+      <h2>เข้าสู่ระบบ</h2>
+      <p class="sub">ใช้บัญชีที่ได้รับจากผู้ดูแลระบบ</p>
+      <label for="u">อีเมล</label>
+      <input id="u" autocomplete="username" inputmode="email" required>
+      <label for="p">รหัสผ่าน</label>
+      <input id="p" type="password" autocomplete="current-password" required>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn block" type="submit" id="loginBtn">เข้าสู่ระบบ</button>
+      <button class="link" type="button" id="forgot">ลืมรหัสผ่าน</button>
+    </form>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="app hide">
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand"><span class="mark" aria-hidden="true"></span><span>PdM Air Compressor</span></div>
+      <nav id="nav" aria-label="เมนูหลัก"></nav>
+      <div class="who">
+        <div class="who-text">
+          <span id="whoName" class="who-name"></span>
+          <span id="whoRole" class="who-role"></span>
+        </div>
+        <button class="btn ghost sm" id="logout">ออกจากระบบ</button>
+      </div>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      }
+    },
+
+    "devices": {
+      ".read": "auth != null",
+      "$deviceId": {
+        ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'",
+        "lastSeen": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/deviceId').val() === $deviceId"
+        },
+        "threshold": {
+          ".write": "auth != null && (root.child('users/' + auth.uid + '/deviceId').val() === $deviceId || root.child('users/' + auth.uid + '/role').val() === 'admin')",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        }
+      }
+    },
+
+    "latest": {
+      ".read": "auth != null",
+      "$deviceId": {
+        ".write": "auth != null && root.child('users/' + auth.uid + '/deviceId').val() === $deviceId",
+        ".validate": "newData.hasChildren(['ts', 'c', 't']) && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() <= 100 && newData.child('t').isNumber() && newData.child('t').val() >= -50 && newData.child('t').val() <= 300 && (!newData.child('v').exists() || (newData.child('v').isNumber() && newData.child('v').val() >= 0 && newData.child('v').val() <= 300))"
+      }
+    },
+
+    "readings": {
+      "$deviceId": {
+        ".read": "auth != null && (root.child('users/' + auth.uid + '/role').val() === 'admin' || root.child('users/' + auth.uid + '/role').val() === 'owner')",
+        ".indexOn": ["ts"],
+        "$rid": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/deviceId').val() === $deviceId",
+          ".validate": "newData.hasChildren(['ts', 'c', 't']) && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() <= 100 && newData.child('t').isNumber() && newData.child('t').val() >= -50 && newData.child('t').val() <= 300 && (!newData.child('v').exists() || (newData.child('v').isNumber() && newData.child('v').val() >= 0 && newData.child('v').val() <= 300))"
+        }
+      }
+    },
+
+    "baselines": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+    },
+
+    "alerts": {
+      ".read": "auth != null",
+      "$deviceId": {
+        ".indexOn": ["ts"],
+        "$alertId": {
+          "status": {
+            ".write": "auth != null && data.parent().child('ts').exists() && (root.child('users/' + auth.uid + '/role').val() === 'admin' || root.child('users/' + auth.uid + '/role').val() === 'owner')",
+            ".validate": "newData.val() === 'open' || newData.val() === 'ack' || newData.val() === 'closed'"
+          },
+          "by": {
+            ".write": "auth != null && data.parent().child('ts').exists() && (root.child('users/' + auth.uid + '/role').val() === 'admin' || root.child('users/' + auth.uid + '/role').val() === 'owner')",
+            ".validate": "newData.val() === auth.uid"
+          },
+          "byName": {
+            ".write": "auth != null && data.parent().child('ts').exists() && (root.child('users/' + auth.uid + '/role').val() === 'admin' || root.child('users/' + auth.uid + '/role').val() === 'owner')",
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "at": {
+            ".write": "auth != null && data.parent().child('ts').exists() && (root.child('users/' + auth.uid + '/role').val() === 'admin' || root.child('users/' + auth.uid + '/role').val() === 'owner')",
+            ".validate": "newData.val() === now"
+          }
+        }
+      }
+    }
+  }
+}

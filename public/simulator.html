@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตัวจำลอง ESP32</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#f2f5f4;color:#14282b}
+  .card{background:#fff;border:1px solid #d9e2e1;border-radius:10px;padding:18px;margin-bottom:14px;max-width:720px}
+  h2{margin:0 0 12px}
+  input,select,button{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #d9e2e1}
+  button{background:#0f6b66;color:#fff;border:0;cursor:pointer}
+  button.ghost{background:#fff;color:#14282b;border:1px solid #d9e2e1}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .kpi{display:flex;gap:24px;font-size:22px;font-weight:600}
+  .kpi small{display:block;font-size:12px;color:#5d7073;font-weight:400}
+  .bad{color:#c23a2b}
+  #log{background:#14282b;color:#cfe;font:12px/1.5 monospace;padding:10px;border-radius:6px;height:180px;overflow:auto;white-space:pre-wrap}
+  label.mode{border:1px solid #d9e2e1;border-radius:6px;padding:6px 10px;cursor:pointer}
+  .note{color:#5d7073;font-size:13px;margin:6px 0 0}
+</style>
+</head>
+<body>
+
+<div class="card" id="loginBox">
+  <h2>ตัวจำลอง ESP32 — เข้าสู่ระบบ</h2>
+  <div class="row">
+    <input id="u" value="sim@pdm.local" size="22">
+    <input id="p" type="password" placeholder="รหัสผ่าน">
+    <input id="dev" value="sim-01" size="8">
+    <button id="login">เข้าสู่ระบบ</button>
+  </div>
+  <p class="note">การเข้าสู่ระบบของหน้านี้แยกจากหน้าเว็บหลัก เปิดคู่กันได้ และต้องเข้าใหม่ทุกครั้งที่รีเฟรช</p>
+</div>
+
+<div id="ctrl" hidden>
+  <div class="card">
+    <h2>กำลังจำลอง: <span id="devName"></span></h2>
+    <div class="kpi">
+      <div><span id="kc">–</span> A<small>กระแส (UCL <span id="uc">–</span>)</small></div>
+      <div><span id="kt">–</span> °C<small>อุณหภูมิ (UCL <span id="ut">–</span>)</small></div>
+      <div><span id="kn">0</span><small>แถวที่ส่งแล้ว</small></div>
+    </div>
+    <div class="row">
+      <button id="start">▶ เริ่มส่งทุก 1 วินาที</button>
+      <button id="stop" class="ghost" disabled>■ หยุด</button>
+    </div>
+    <div class="row">
+      <label class="mode"><input type="radio" name="mode" value="normal" checked> ปกติ</label>
+      <label class="mode"><input type="radio" name="mode" value="cur"> กระแสค่อย ๆ สูงขึ้น</label>
+      <label class="mode"><input type="radio" name="mode" value="temp"> อุณหภูมิค่อย ๆ สูงขึ้น</label>
+      <label class="mode"><input type="radio" name="mode" value="off"> ปั๊มหยุดทำงาน</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>สร้างข้อมูลย้อนหลัง</h2>
+    <p style="margin:0 0 8px;color:#5d7073">ใช้ทดสอบกราฟและงาน data mining มีช่วงปั๊มหยุด 20 นาทีทุก 4 ชั่วโมงให้ด้วย · ทำครั้งเดียวพอ</p>
+    <div class="row">
+      <select id="hours">
+        <option value="1">1 ชั่วโมง (3,600 แถว)</option>
+        <option value="6">6 ชั่วโมง (21,600 แถว)</option>
+        <option value="24">24 ชั่วโมง (86,400 แถว)</option>
+      </select>
+      <button id="backfill">สร้างข้อมูล</button>
+    </div>
+  </div>
+
+  <div class="card"><div id="log"></div></div>
+</div>
+
+<script type="module">
+  import { app as mainApp, EMAIL_DOMAIN } from "./js/firebase.js";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  import { initializeAuth, inMemoryPersistence, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+  import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
+
+  // ใช้ Firebase app แยกชื่อ "simulator" + จำการ login ไว้ในหน่วยความจำเท่านั้น
+  // จึงไม่ปนกับการ login ของหน้าเว็บหลักที่เปิดอยู่อีกแท็บ
+  const simApp = initializeApp(mainApp.options, "simulator");
+  const auth = initializeAuth(simApp, { persistence: inMemoryPersistence });
+  const db = getDatabase(simApp);
+
+  const $ = id => document.getElementById(id);
+  const toEmail = u => u.includes("@") ? u : u + EMAIL_DOMAIN;
+  const log = msg => { $("log").textContent = new Date().toLocaleTimeString("th-TH") + "  " + msg + "\n" + $("log").textContent; };
+
+  let dev, ucl = { c: Infinity, t: Infinity }, timer = null, mode = "normal", drift = 0, sent = 0;
+
+  // สร้างค่าจำลอง 1 แถว
+  function sample(ts, m) {
+    const k = ts / 1000;
+    let c = 11.2 + 0.6 * Math.sin(k / 30) + (Math.random() - 0.5) * 0.6;
+    let t = 62 + 1.5 * Math.sin(k / 300) + (Math.random() - 0.5) * 0.6;
+    if (m === "cur")  c += drift * 0.04;   // +2.4 A ใน 1 นาที
+    if (m === "temp") t += drift * 0.15;   // +9 °C ใน 1 นาที
+    if (m === "off")  { c = Math.random() * 0.15; t = 35 + (Math.random() - 0.5); }
+    return { ts, c: +c.toFixed(2), t: +t.toFixed(2) };
+  }
+
+  $("login").onclick = async () => {
+    try {
+      const cred = await signInWithEmailAndPassword(auth, toEmail($("u").value.trim()), $("p").value);
+      dev = $("dev").value.trim();
+      const me = (await get(ref(db, "users/" + cred.user.uid))).val();
+      if (!me || me.role !== "device" || me.deviceId !== dev) {
+        alert(`❌ บัญชีนี้ไม่ใช่บัญชีของอุปกรณ์ ${dev}\nใช้บัญชี sim@pdm.local กับอุปกรณ์ sim-01`);
+        return;
+      }
+      const b = (await get(ref(db, "baselines/" + dev))).val();
+      if (b) {
+        ucl.c = +(b.current.mean + b.current.k * b.current.sd).toFixed(2);
+        ucl.t = +(b.temp.mean + b.temp.k * b.temp.sd).toFixed(2);
+      }
+      $("uc").textContent = ucl.c; $("ut").textContent = ucl.t;
+      $("devName").textContent = dev;
+      $("loginBox").hidden = true; $("ctrl").hidden = false;
+      log("✅ เข้าสู่ระบบแล้ว อุปกรณ์ " + dev);
+    } catch (e) { alert("❌ " + e.code); }
+  };
+
+  async function sendOne() {
+    const r = sample(Date.now(), mode);
+    if (mode === "cur" || mode === "temp") drift++;
+    await update(ref(db), {
+      [`readings/${dev}/${r.ts}`]: r,
+      [`latest/${dev}`]: r,
+      [`devices/${dev}/lastSeen`]: r.ts
+    });
+    sent++;
+    $("kn").textContent = sent;
+    $("kc").textContent = r.c; $("kc").className = r.c > ucl.c ? "bad" : "";
+    $("kt").textContent = r.t; $("kt").className = r.t > ucl.t ? "bad" : "";
+  }
+
+  $("start").onclick = () => {
+    if (timer) return;
+    timer = setInterval(() => sendOne().catch(e => { log("❌ " + e.code + " " + e.message); stop(); }), 1000);
+    $("start").disabled = true; $("stop").disabled = false;
+    log("▶ เริ่มส่งข้อมูล");
+  };
+  function stop() {
+    clearInterval(timer); timer = null;
+    $("start").disabled = false; $("stop").disabled = true;
+    log("■ หยุดส่งข้อมูล");
+  }
+  $("stop").onclick = stop;
+
+  document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = () => {
+    mode = r.value; drift = 0; log("โหมด: " + r.parentElement.textContent.trim());
+  });
+
+  $("backfill").onclick = async () => {
+    const hours = +$("hours").value;
+    const end = Date.now() - 2000, start = end - hours * 3600e3;
+    $("backfill").disabled = true;
+    let batch = {}, n = 0, total = 0;
+    try {
+      for (let ts = start; ts <= end; ts += 1000) {
+        const off = Math.floor(ts / 60000) % 240 < 20;   // หยุด 20 นาทีทุก 4 ชม.
+        batch[`readings/${dev}/${ts}`] = sample(ts, off ? "off" : "normal");
+        if (++n === 1000) {
+          await update(ref(db), batch); total += n; batch = {}; n = 0;
+          log(`กำลังสร้าง... ${total.toLocaleString()} แถว`);
+        }
+      }
+      if (n) { await update(ref(db), batch); total += n; }
+      log(`✅ สร้างข้อมูลย้อนหลัง ${hours} ชม. เสร็จ (${total.toLocaleString()} แถว)`);
+    } catch (e) {
+      log("❌ " + e.code + " — ถ้าเป็น PERMISSION_DENIED อาจเพราะเคยสร้างช่วงเวลานี้ไปแล้ว");
+    }
+    $("backfill").disabled = false;
+  };
+</script>
+</body>
+</html>
