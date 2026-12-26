@@ -1,0 +1,1450 @@
+openapi: 3.0.3
+info:
+  title: PdM Air Compressor · ทีม T03
+  version: 1.0.0
+  description: 'สัญญาระหว่าง container ของระบบ ตรงกับตาราง API ในหัวข้อ 6.2 ของ SDD ฉบับ 1.0
+
+    ระบบใช้ REST API ของ Firebase ไม่มีเซิร์ฟเวอร์ของตัวเอง Web App และ Analytics Engine เรียก path เดียวกันผ่าน
+    SDK'
+servers:
+- url: https://pdm-data-default-rtdb.asia-southeast1.firebasedatabase.app
+  description: Firebase Realtime Database
+security:
+- idToken: []
+paths:
+  /v1/accounts:signInWithPassword:
+    post:
+      operationId: signIn
+      summary: API-01 เข้าสู่ระบบ รับ uid และ ID Token
+      tags:
+      - Authentication
+      description: 'ผู้เรียก: auth-guard, device-auth
+
+        ความต้องการ: FR-01.01, FR-01.02, SI-01'
+      x-api-id: API-01
+      x-allowed:
+      - ทุกคน, Device
+      x-modules:
+      - auth-guard
+      - device-auth
+      x-errors:
+      - E-AUTH-01
+      - E-NET-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      servers:
+      - url: https://identitytoolkit.googleapis.com
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+      - apiKey: []
+  /v1/token:
+    post:
+      operationId: refreshToken
+      summary: API-02 ต่ออายุ ID Token
+      tags:
+      - Authentication
+      description: 'ผู้เรียก: firebase-client, device-auth
+
+        ความต้องการ: SI-01, NFR-08'
+      x-api-id: API-02
+      x-allowed:
+      - ผู้ที่เข้าสู่ระบบ, Device
+      x-modules:
+      - firebase-client
+      - device-auth
+      x-errors:
+      - E-AUTH-03
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+              - grant_type
+              - refresh_token
+              additionalProperties: false
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                  - refresh_token
+                refresh_token:
+                  type: string
+      servers:
+      - url: https://securetoken.googleapis.com
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+      - apiKey: []
+  /v1/accounts:sendOobCode:
+    post:
+      operationId: sendPasswordReset
+      summary: API-03 ส่งลิงก์ตั้งรหัสผ่านใหม่
+      tags:
+      - Authentication
+      description: 'ผู้เรียก: auth-guard
+
+        ความต้องการ: FR-01.01'
+      x-api-id: API-03
+      x-allowed:
+      - ทุกคน
+      x-modules:
+      - auth-guard
+      x-errors:
+      - E-NET-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - requestType
+              - email
+              additionalProperties: false
+              properties:
+                requestType:
+                  type: string
+                  enum:
+                  - PASSWORD_RESET
+                email:
+                  type: string
+                  format: email
+      servers:
+      - url: https://identitytoolkit.googleapis.com
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      security:
+      - apiKey: []
+  /users/{uid}.json:
+    get:
+      operationId: getUser
+      summary: API-04 อ่านชื่อและบทบาทของตนเอง
+      tags:
+      - users
+      description: 'ผู้เรียก: auth-guard
+
+        ความต้องการ: FR-01.01, DR-02'
+      x-api-id: API-04
+      x-allowed:
+      - เจ้าของบัญชี
+      x-modules:
+      - auth-guard
+      x-errors:
+      - E-AUTH-02
+      - E-PERM-01
+      parameters:
+      - name: uid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/User'
+                nullable: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: putUser
+      summary: API-06 เพิ่มผู้ใช้หรือเปลี่ยนบทบาท
+      tags:
+      - users
+      description: 'ผู้เรียก: auth-guard
+
+        ความต้องการ: FR-01.04, FR-01.05'
+      x-api-id: API-06
+      x-allowed:
+      - Admin
+      x-modules:
+      - auth-guard
+      x-errors:
+      - E-USR-01
+      - E-USR-02
+      - E-PERM-01
+      parameters:
+      - name: uid
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+            example:
+              name: เจ้าของกิจการ
+              role: owner
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: deleteUser
+      summary: API-07 นำผู้ใช้ออก
+      tags:
+      - users
+      description: 'ผู้เรียก: auth-guard
+
+        ความต้องการ: FR-01.05, DR-05'
+      x-api-id: API-07
+      x-allowed:
+      - Admin
+      x-modules:
+      - auth-guard
+      x-errors:
+      - E-PERM-01
+      parameters:
+      - name: uid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /users.json:
+    get:
+      operationId: listUsers
+      summary: API-05 อ่านผู้ใช้ทั้งหมด (Admin)
+      tags:
+      - users
+      description: 'ผู้เรียก: auth-guard
+
+        ความต้องการ: FR-01.04, FR-01.05'
+      x-api-id: API-05
+      x-allowed:
+      - Admin
+      x-modules:
+      - auth-guard
+      x-errors:
+      - E-PERM-01
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - type: object
+                  additionalProperties:
+                    $ref: '#/components/schemas/User'
+                nullable: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /devices.json:
+    get:
+      operationId: watchDevices
+      summary: API-08 ติดตามทะเบียนเครื่อง lastSeen และ power
+      tags:
+      - devices
+      description: 'ผู้เรียก: device-manager, device-monitor
+
+        ความต้องการ: FR-04.04, FR-06.03, FR-06.04'
+      x-api-id: API-08
+      x-allowed:
+      - Admin, Owner, Engine
+      x-modules:
+      - device-manager
+      - device-monitor
+      x-errors:
+      - E-PERM-01
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - type: object
+                  additionalProperties:
+                    $ref: '#/components/schemas/Device'
+                nullable: true
+            text/event-stream:
+              schema:
+                type: string
+                description: 'เหตุการณ์ put และ patch เมื่อส่ง Accept: text/event-stream'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - idToken: []
+      - serviceAccount: []
+  /devices/{deviceId}.json:
+    patch:
+      operationId: saveDevice
+      summary: API-09 เพิ่มหรือแก้ไขข้อมูลเครื่อง
+      tags:
+      - devices
+      description: 'ผู้เรียก: device-manager
+
+        ความต้องการ: FR-06.06'
+      x-api-id: API-09
+      x-allowed:
+      - Admin
+      x-modules:
+      - device-manager
+      x-errors:
+      - E-DEV-01
+      - E-PERM-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceInfo'
+            example:
+              name: ESP32-01
+              location: 'ปั๊มลม #1'
+              sensors: CT, PT100
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceInfo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /.json:
+    patch:
+      operationId: ingestTelemetry
+      summary: API-10 ส่งหลาย path ในคำขอเดียว แบบ Reading หรือ Heartbeat
+      tags:
+      - root
+      description: 'ผู้เรียก: cloud-sender
+
+        ความต้องการ: FR-02.04 ถึง FR-02.06, FR-06.02'
+      x-api-id: API-10
+      x-allowed:
+      - Device (รหัสของตนเอง)
+      x-modules:
+      - cloud-sender
+      x-errors:
+      - E-AUTH-03
+      - E-PERM-01
+      - E-NET-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/ReadingPatch'
+              - $ref: '#/components/schemas/HeartbeatPatch'
+            examples:
+              reading:
+                value:
+                  readings/esp32-01/1797081923000:
+                    ts: 1797081923000
+                    c: 5.834
+                    t: 26.01
+                    v: 215.1
+                  latest/esp32-01:
+                    ts: 1797081923000
+                    c: 5.834
+                    t: 26.01
+                    v: 215.1
+                  devices/esp32-01/lastSeen: 1797081923000
+                  devices/esp32-01/threshold: 5
+              heartbeat:
+                value:
+                  devices/esp32-01/lastSeen: 1797081938000
+                  devices/esp32-01/power:
+                    ok: true
+                    v: 215.1
+                    at: 1797081938000
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      operationId: exportDatabase
+      summary: API-20 ส่งออกฐานข้อมูลทั้งหมด
+      tags:
+      - root
+      description: 'ผู้เรียก: งานสำรองข้อมูล
+
+        ความต้องการ: NFR-04, DR-05'
+      x-api-id: API-20
+      x-allowed:
+      - Service Account
+      x-modules:
+      - งานสำรองข้อมูล
+      x-errors:
+      - E-NET-01
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - serviceAccount: []
+  /latest/{deviceId}.json:
+    get:
+      operationId: watchLatest
+      summary: API-11 ติดตามค่าล่าสุดแบบ stream
+      tags:
+      - latest
+      description: 'ผู้เรียก: telemetry-client, stream-listener
+
+        ความต้องการ: FR-04.01, FR-03.03'
+      x-api-id: API-11
+      x-allowed:
+      - Admin, Owner, Engine
+      x-modules:
+      - telemetry-client
+      - stream-listener
+      x-errors:
+      - E-PERM-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Reading'
+                nullable: true
+            text/event-stream:
+              schema:
+                type: string
+                description: 'เหตุการณ์ put และ patch เมื่อส่ง Accept: text/event-stream'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - idToken: []
+      - serviceAccount: []
+  /readings/{deviceId}.json:
+    get:
+      operationId: queryReadings
+      summary: API-12 อ่านค่าที่วัดตามช่วงเวลา
+      tags:
+      - readings
+      description: 'ผู้เรียก: telemetry-client, stream-listener
+
+        ความต้องการ: FR-04.02, FR-04.03, FR-03.01, FR-05.04'
+      x-api-id: API-12
+      x-allowed:
+      - Admin, Owner, Engine
+      x-modules:
+      - telemetry-client
+      - stream-listener
+      x-errors:
+      - E-PERM-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: orderBy
+        in: query
+        required: false
+        description: เรียงตามคีย์ ts
+        schema:
+          type: string
+        example: '"$key"'
+      - name: startAt
+        in: query
+        required: false
+        description: ts เริ่มต้น
+        schema:
+          type: string
+        example: '"1797081920000"'
+      - name: endAt
+        in: query
+        required: false
+        description: ts สิ้นสุด
+        schema:
+          type: string
+        example: '"1797085520000"'
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - type: object
+                  additionalProperties:
+                    $ref: '#/components/schemas/Reading'
+                nullable: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - idToken: []
+      - serviceAccount: []
+  /baselines/{deviceId}.json:
+    get:
+      operationId: watchBaseline
+      summary: API-13 อ่านหรือติดตาม Baseline
+      tags:
+      - baselines
+      description: 'ผู้เรียก: baseline-panel, anomaly-evaluator
+
+        ความต้องการ: FR-03.03, FR-04.02'
+      x-api-id: API-13
+      x-allowed:
+      - Admin, Owner, Engine
+      x-modules:
+      - baseline-panel
+      - anomaly-evaluator
+      x-errors:
+      - E-PERM-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Baseline'
+                nullable: true
+            text/event-stream:
+              schema:
+                type: string
+                description: 'เหตุการณ์ put และ patch เมื่อส่ง Accept: text/event-stream'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - idToken: []
+      - serviceAccount: []
+    patch:
+      operationId: saveBaseline
+      summary: API-14 บันทึก Baseline หรือค่า k
+      tags:
+      - baselines
+      description: 'ผู้เรียก: baseline-panel
+
+        ความต้องการ: FR-06.07, FR-06.08'
+      x-api-id: API-14
+      x-allowed:
+      - Admin
+      x-modules:
+      - baseline-panel
+      x-errors:
+      - E-BL-01
+      - E-BL-02
+      - E-BL-03
+      - E-PERM-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BaselinePatch'
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaselinePatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /alerts/{deviceId}.json:
+    get:
+      operationId: watchAlerts
+      summary: API-15 ติดตามและค้นรายการแจ้งเตือน
+      tags:
+      - alerts
+      description: 'ผู้เรียก: alert-history, alert-writer
+
+        ความต้องการ: FR-05.01, FR-05.04'
+      x-api-id: API-15
+      x-allowed:
+      - Admin, Owner, Engine
+      x-modules:
+      - alert-history
+      - alert-writer
+      x-errors:
+      - E-PERM-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: orderBy
+        in: query
+        required: false
+        description: เรียงตามเวลาที่สร้าง
+        schema:
+          type: string
+        example: '"ts"'
+      - name: startAt
+        in: query
+        required: false
+        description: ts เริ่มต้น
+        schema:
+          type: string
+        example: '1796477123000'
+      - name: endAt
+        in: query
+        required: false
+        description: ts สิ้นสุด
+        schema:
+          type: string
+        example: '1797081923000'
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                - type: object
+                  additionalProperties:
+                    $ref: '#/components/schemas/Alert'
+                nullable: true
+            text/event-stream:
+              schema:
+                type: string
+                description: 'เหตุการณ์ put และ patch เมื่อส่ง Accept: text/event-stream'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - idToken: []
+      - serviceAccount: []
+    post:
+      operationId: createAlert
+      summary: API-16 สร้างรายการแจ้งเตือน สถานะ open
+      tags:
+      - alerts
+      description: 'ผู้เรียก: alert-writer
+
+        ความต้องการ: FR-05.02, FR-06.04'
+      x-api-id: API-16
+      x-allowed:
+      - Engine
+      x-modules:
+      - alert-writer
+      x-errors:
+      - E-NET-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertCreate'
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - serviceAccount: []
+  /alerts/{deviceId}/{alertId}.json:
+    patch:
+      operationId: updateAlert
+      summary: API-17 Ack, Close, EndEvent หรือ Anonymize
+      tags:
+      - alerts
+      description: 'ผู้เรียก: alert-history, alert-writer
+
+        ความต้องการ: FR-05.03, FR-06.05, DR-05'
+      x-api-id: API-17
+      x-allowed:
+      - 'Ack, Close: Admin, Owner'
+      - 'EndEvent: Engine'
+      - 'Anonymize: Admin'
+      x-modules:
+      - alert-history
+      - alert-writer
+      x-errors:
+      - E-AL-01
+      - E-PERM-01
+      - E-NET-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: alertId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/AlertAck'
+              - $ref: '#/components/schemas/AlertClose'
+              - $ref: '#/components/schemas/AlertEnd'
+              - $ref: '#/components/schemas/AlertAnonymize'
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - idToken: []
+      - serviceAccount: []
+  /devices/{deviceId}/engine.json:
+    put:
+      operationId: reportEngine
+      summary: API-18 รายงานความพร้อมของ engine และแบบจำลอง
+      tags:
+      - devices
+      description: 'ผู้เรียก: device-monitor
+
+        ความต้องการ: FR-03.06'
+      x-api-id: API-18
+      x-allowed:
+      - Engine
+      x-modules:
+      - device-monitor
+      x-errors:
+      - E-NET-01
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Engine'
+      responses:
+        '200':
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Engine'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      security:
+      - serviceAccount: []
+  /index.html:
+    get:
+      operationId: loadWeb
+      summary: API-19 โหลดไฟล์เว็บจาก Hosting
+      tags:
+      - Hosting
+      description: 'ผู้เรียก: เบราว์เซอร์
+
+        ความต้องการ: NFR-01, NFR-06'
+      x-api-id: API-19
+      x-allowed:
+      - ทุกคน
+      x-modules:
+      - เบราว์เซอร์
+      x-errors:
+      - E-NET-01
+      servers:
+      - url: https://pdm-data.web.app
+      security: []
+      responses:
+        '200':
+          description: ไฟล์เว็บ
+          content:
+            text/html:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    idToken:
+      type: apiKey
+      in: query
+      name: auth
+      description: Firebase ID Token ตรวจสิทธิ์ด้วย Security Rules
+    serviceAccount:
+      type: http
+      scheme: bearer
+      description: OAuth2 token ของ Service Account ไม่ผ่าน Security Rules
+    apiKey:
+      type: apiKey
+      in: query
+      name: key
+      description: Web API key ของโครงการ Firebase
+  responses:
+    BadRequest:
+      description: คำขอไม่ถูกต้อง หรือเข้าสู่ระบบไม่สำเร็จ (E-AUTH-01)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: E-AUTH-03 token หมดอายุ หรือ E-PERM-01 Security Rules ปฏิเสธ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Permission denied
+  schemas:
+    User:
+      type: object
+      required:
+      - role
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - admin
+          - owner
+          - device
+        deviceId:
+          type: string
+      description: ห้ามมีอีเมล (DR-01) name บังคับเมื่อเป็น admin/owner และ deviceId บังคับเมื่อเป็น device
+    Power:
+      type: object
+      required:
+      - ok
+      - at
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        v:
+          type: number
+          minimum: 0
+          maximum: 300
+        at:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+    Engine:
+      type: object
+      required:
+      - modelOk
+      - at
+      additionalProperties: false
+      properties:
+        modelOk:
+          type: boolean
+        at:
+          description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+          oneOf:
+          - type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+          - type: object
+            required:
+            - .sv
+            properties:
+              .sv:
+                type: string
+                enum:
+                - timestamp
+    DeviceInfo:
+      type: object
+      required:
+      - name
+      - location
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        location:
+          type: string
+        sensors:
+          type: string
+    Device:
+      type: object
+      required:
+      - name
+      - location
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        location:
+          type: string
+        sensors:
+          type: string
+        threshold:
+          type: number
+          minimum: 0
+          maximum: 100
+        lastSeen:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+        power:
+          $ref: '#/components/schemas/Power'
+        engine:
+          $ref: '#/components/schemas/Engine'
+    Reading:
+      type: object
+      required:
+      - ts
+      - c
+      - t
+      - v
+      additionalProperties: false
+      properties:
+        ts:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+        c:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: กระแส (A)
+        t:
+          type: number
+          minimum: -50
+          maximum: 300
+          description: อุณหภูมิ (°C)
+        v:
+          type: number
+          minimum: 0
+          maximum: 300
+          description: แรงดัน (V)
+    ReadingPatch:
+      type: object
+      description: 'multi-path: readings/{deviceId}/{ts}, latest/{deviceId}, devices/{deviceId}/lastSeen, devices/{deviceId}/threshold'
+      minProperties: 4
+      additionalProperties:
+        oneOf:
+        - $ref: '#/components/schemas/Reading'
+        - type: number
+    HeartbeatPatch:
+      type: object
+      description: 'multi-path: devices/{deviceId}/lastSeen และ devices/{deviceId}/power'
+      minProperties: 2
+      maxProperties: 3
+      additionalProperties:
+        oneOf:
+        - $ref: '#/components/schemas/Power'
+        - type: number
+    BaselineStat:
+      type: object
+      required:
+      - mean
+      - sd
+      - k
+      - n
+      - from
+      - to
+      - updatedAt
+      - updatedBy
+      additionalProperties: false
+      properties:
+        mean:
+          type: number
+        sd:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        k:
+          type: number
+          minimum: 2
+          maximum: 4
+          default: 3
+        n:
+          type: integer
+          minimum: 500
+        from:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+        to:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+        updatedAt:
+          description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+          oneOf:
+          - type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+          - type: object
+            required:
+            - .sv
+            properties:
+              .sv:
+                type: string
+                enum:
+                - timestamp
+        updatedBy:
+          type: string
+    Baseline:
+      type: object
+      additionalProperties: false
+      properties:
+        current:
+          $ref: '#/components/schemas/BaselineStat'
+        temp:
+          $ref: '#/components/schemas/BaselineStat'
+    BaselinePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        current:
+          $ref: '#/components/schemas/BaselineStat'
+        temp:
+          $ref: '#/components/schemas/BaselineStat'
+      minProperties: 1
+    AlertCreate:
+      type: object
+      required:
+      - ts
+      - readingTs
+      - metric
+      - type
+      - limit_value
+      - status
+      additionalProperties: false
+      properties:
+        ts:
+          description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+          oneOf:
+          - type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+          - type: object
+            required:
+            - .sv
+            properties:
+              .sv:
+                type: string
+                enum:
+                - timestamp
+        readingTs:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+        metric:
+          type: string
+          enum:
+          - current
+          - temp
+          - voltage
+          - power
+        type:
+          type: string
+          enum:
+          - CURRENT_HIGH
+          - CURRENT_LOW
+          - TEMP_HIGH
+          - TEMP_LOW
+          - BROWNOUT
+          - ML_RISK
+          - POWER_LOSS
+        value:
+          type: number
+          description: ไม่มีได้เฉพาะ POWER_LOSS
+        limit_value:
+          type: number
+        ml_score:
+          type: number
+          description: เฉพาะ ML_RISK
+        status:
+          type: string
+          enum:
+          - open
+    Alert:
+      allOf:
+      - type: object
+        properties:
+          ts:
+            description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+            oneOf:
+            - type: integer
+              format: int64
+              description: มิลลิวินาที UTC
+            - type: object
+              required:
+              - .sv
+              properties:
+                .sv:
+                  type: string
+                  enum:
+                  - timestamp
+          readingTs:
+            type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+          metric:
+            type: string
+            enum:
+            - current
+            - temp
+            - voltage
+            - power
+          type:
+            type: string
+            enum:
+            - CURRENT_HIGH
+            - CURRENT_LOW
+            - TEMP_HIGH
+            - TEMP_LOW
+            - BROWNOUT
+            - ML_RISK
+            - POWER_LOSS
+          value:
+            type: number
+            description: ไม่มีได้เฉพาะ POWER_LOSS
+          limit_value:
+            type: number
+          ml_score:
+            type: number
+            description: เฉพาะ ML_RISK
+          status:
+            type: string
+            enum:
+            - open
+            - ack
+            - closed
+          by:
+            type: string
+          byName:
+            type: string
+          at:
+            description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+            oneOf:
+            - type: integer
+              format: int64
+              description: มิลลิวินาที UTC
+            - type: object
+              required:
+              - .sv
+              properties:
+                .sv:
+                  type: string
+                  enum:
+                  - timestamp
+          closedAt:
+            description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+            oneOf:
+            - type: integer
+              format: int64
+              description: มิลลิวินาที UTC
+            - type: object
+              required:
+              - .sv
+              properties:
+                .sv:
+                  type: string
+                  enum:
+                  - timestamp
+          endTs:
+            type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+    AlertAck:
+      type: object
+      required:
+      - status
+      - by
+      - byName
+      - at
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - ack
+        by:
+          type: string
+        byName:
+          type: string
+          maxLength: 100
+        at:
+          description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+          oneOf:
+          - type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+          - type: object
+            required:
+            - .sv
+            properties:
+              .sv:
+                type: string
+                enum:
+                - timestamp
+    AlertClose:
+      type: object
+      required:
+      - status
+      - closedAt
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - closed
+        closedAt:
+          description: เวลาเซิร์ฟเวอร์ {".sv":"timestamp"} หรือค่ามิลลิวินาทีเมื่ออ่าน
+          oneOf:
+          - type: integer
+            format: int64
+            description: มิลลิวินาที UTC
+          - type: object
+            required:
+            - .sv
+            properties:
+              .sv:
+                type: string
+                enum:
+                - timestamp
+    AlertEnd:
+      type: object
+      required:
+      - endTs
+      additionalProperties: false
+      properties:
+        endTs:
+          type: integer
+          format: int64
+          description: มิลลิวินาที UTC
+    AlertAnonymize:
+      type: object
+      required:
+      - byName
+      additionalProperties: false
+      properties:
+        byName:
+          type: string
+          enum:
+          - ผู้ใช้ที่ถูกลบ
+    AppError:
+      type: object
+      required:
+      - error
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum:
+              - E-AUTH-01
+              - E-AUTH-02
+              - E-AUTH-03
+              - E-PERM-01
+              - E-NET-01
+              - E-USR-01
+              - E-USR-02
+              - E-DEV-01
+              - E-BL-01
+              - E-BL-02
+              - E-BL-03
+              - E-AL-01
+              - E-ML-01
+              - E-FW-01
+              - E-FW-02
+              - E-FW-03
+            message:
+              type: string
+            details:
+              type: object
+      description: รูปแบบข้อผิดพลาดเดียวที่ทุกโมดูลใช้ภายใน แปลงจากคำตอบของ Firebase
+    PushId:
+      type: object
+      required:
+      - name
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+    Error:
+      type: object
+      properties:
+        error:
+          oneOf:
+          - type: string
+          - type: object
+    SignInRequest:
+      type: object
+      required:
+      - email
+      - password
+      - returnSecureToken
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        returnSecureToken:
+          type: boolean
+    SignInResponse:
+      type: object
+      properties:
+        localId:
+          type: string
+        idToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: string
+    TokenResponse:
+      type: object
+      properties:
+        id_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_in:
+          type: string
+        user_id:
+          type: string
+x-error-codes:
+  E-AUTH-01: อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือบัญชีถูกปิด
+  E-AUTH-02: ไม่มีรายการใน users หรือเป็นบัญชี device
+  E-AUTH-03: ID Token หมดอายุ
+  E-PERM-01: Security Rules ปฏิเสธ (Permission denied)
+  E-NET-01: เครือข่ายขัดข้อง
+  E-USR-01: UID ซ้ำ
+  E-USR-02: UID ไม่ใช่อักษรอังกฤษหรือตัวเลข 20–40 ตัว
+  E-DEV-01: รหัสอุปกรณ์ซ้ำ
+  E-BL-01: ข้อมูลที่ผ่านเกณฑ์น้อยกว่า 500 จุด
+  E-BL-02: sd เท่ากับศูนย์
+  E-BL-03: k อยู่นอกช่วง 2.0–4.0
+  E-AL-01: ปิดเรื่องก่อนรับทราบ หรือก่อนเหตุการณ์จบ
+  E-ML-01: แบบจำลองไม่พร้อมหรือพยากรณ์ล้มเหลว
+  E-FW-01: อ่านเซนเซอร์ไม่สำเร็จหรือค่านอกช่วง
+  E-FW-02: ยังไม่ได้เวลา NTP
+  E-FW-03: คิวเต็ม
